@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Secret Awaits You... 🎀</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Quicksand:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --rose: #e8547a;
+    --blush: #f9c5d0;
+    --cream: #fff8f3;
+    --deep: #2a1525;
+    --lilac: #c9a7d8;
+    --mint: #a8d8c2;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--cream); font-family:'Quicksand',sans-serif; min-height:100vh; overflow-x:hidden; cursor:none; }
+
+  /* cursor */
+  .cursor { width:18px;height:18px;background:var(--rose);border-radius:50%;position:fixed;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);mix-blend-mode:multiply; }
+
+  /* bg hearts */
+  .bg-hearts { position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0; }
+  .heart-float { position:absolute;opacity:0.13;animation:floatUp linear infinite; }
+  @keyframes floatUp {
+    0%   { transform:translateY(110vh) rotate(0deg);opacity:0; }
+    10%  { opacity:0.13; }
+    90%  { opacity:0.13; }
+    100% { transform:translateY(-10vh) rotate(360deg);opacity:0; }
+  }
+
+  /* screens */
+  .screen { display:none;position:relative;z-index:1;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;padding:2rem;animation:fadeIn 0.55s ease; }
+  .screen.active { display:flex; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+
+  /* boxes */
+  .box { background:white;border-radius:28px;padding:3rem 3.5rem;text-align:center;max-width:520px;width:100%;box-shadow:0 20px 60px rgba(232,84,122,0.14);border:2px solid var(--blush);position:relative; }
+  h1 { font-family:'Playfair Display',serif;font-size:2.1rem;color:var(--deep);line-height:1.25;margin-bottom:0.9rem; }
+  h1 em { color:var(--rose);font-style:italic; }
+  .subtitle { color:#888;font-size:0.98rem;margin-bottom:2rem;line-height:1.65; }
+
+  /* buttons */
+  .btn { background:var(--rose);color:white;border:none;padding:0.9rem 2.3rem;border-radius:50px;font-family:'Quicksand',sans-serif;font-size:1rem;font-weight:600;cursor:none;transition:transform 0.2s,box-shadow 0.2s;box-shadow:0 6px 20px rgba(232,84,122,0.35); }
+  .btn:hover  { transform:translateY(-3px) scale(1.04);box-shadow:0 10px 28px rgba(232,84,122,0.45); }
+  .btn:active { transform:scale(0.96); }
+
+  /* steps */
+  .steps { display:flex;gap:0.5rem;margin-bottom:1.4rem;justify-content:center; }
+  .step-dot { width:10px;height:10px;border-radius:50%;background:var(--blush);transition:all 0.3s; }
+  .step-dot.active { background:var(--rose);transform:scale(1.35); }
+  .step-dot.done   { background:var(--mint); }
+
+  /* memory */
+  .game-wrap { text-align:center; }
+  .game-wrap h2 { font-family:'Playfair Display',serif;font-size:1.75rem;color:var(--deep);margin-bottom:0.3rem; }
+  .game-wrap p  { color:#999;font-size:0.92rem;margin-bottom:1rem; }
+  .score-bar { display:flex;gap:2rem;justify-content:center;margin-bottom:1rem; }
+  .score-item .val { font-family:'Playfair Display',serif;font-size:1.8rem;color:var(--rose); }
+  .score-item .lbl { font-size:0.72rem;color:#bbb;text-transform:uppercase;letter-spacing:1px; }
+  .memory-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:0.65rem;max-width:370px;margin:0 auto 1rem; }
+  .card { aspect-ratio:1;border-radius:14px;cursor:none;position:relative;transform-style:preserve-3d;transition:transform 0.38s; }
+  .card.flipped { transform:rotateY(180deg); }
+  .card.matched { animation:matchPop 0.38s ease forwards; }
+  @keyframes matchPop { 0%{transform:rotateY(180deg) scale(1)} 50%{transform:rotateY(180deg) scale(1.18)} 100%{transform:rotateY(180deg) scale(1)} }
+  .card-face { position:absolute;inset:0;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.75rem;backface-visibility:hidden; }
+  .card-back  { background:linear-gradient(135deg,var(--rose),var(--lilac));color:white;font-size:1.1rem;box-shadow:0 4px 12px rgba(232,84,122,0.2); }
+  .card-front { background:white;border:2px solid var(--blush);transform:rotateY(180deg); }
+  .card-front.matched-face { background:linear-gradient(135deg,#fff5f8,#ffeef4);border-color:var(--rose); }
+
+  /* trivia */
+  .trivia-box { background:white;border-radius:28px;padding:2.5rem;max-width:500px;width:100%;box-shadow:0 20px 60px rgba(232,84,122,0.12);border:2px solid var(--blush);text-align:center; }
+  .q-number { color:var(--rose);font-size:0.83rem;font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-bottom:0.7rem; }
+  .question  { font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--deep);margin-bottom:1.6rem;line-height:1.5; }
+  .options   { display:flex;flex-direction:column;gap:0.65rem; }
+  .option-btn { background:var(--cream);border:2px solid var(--blush);border-radius:14px;padding:0.8rem 1.1rem;font-family:'Quicksand',sans-serif;font-size:0.93rem;font-weight:500;color:var(--deep);cursor:none;text-align:left;transition:all 0.2s; }
+  .option-btn:hover  { border-color:var(--rose);background:#fff5f8;transform:translateX(5px); }
+  .option-btn.correct { background:#e8f8f0;border-color:var(--mint);color:#2a6b50; }
+  .option-btn.wrong   { background:#fff0f0;border-color:#f0a0a0;color:#a04040; }
+  .progress-bar  { height:6px;background:var(--blush);border-radius:3px;margin-bottom:1.4rem;overflow:hidden; }
+  .progress-fill { height:100%;background:linear-gradient(90deg,var(--rose),var(--lilac));border-radius:3px;transition:width 0.5s ease; }
+
+  /* win */
+  .reveal-box { background:white;border-radius:32px;padding:3rem 3.5rem;max-width:540px;width:100%;text-align:center;box-shadow:0 30px 80px rgba(232,84,122,0.18);border:2px solid var(--blush);position:relative; }
+  .trophy { font-size:3.8rem;margin-bottom:0.8rem;display:block;animation:bounce 1s ease infinite alternate; }
+  @keyframes bounce { from{transform:translateY(0)} to{transform:translateY(-12px)} }
+  .reveal-title { font-family:'Playfair Display',serif;font-size:1.9rem;color:var(--deep);margin-bottom:0.4rem; }
+  .reveal-sub   { color:#aaa;font-size:0.88rem;margin-bottom:1.3rem; }
+  .invite-card  { background:linear-gradient(135deg,#fff5f8,#f9f0ff);border:2px dashed var(--rose);border-radius:20px;padding:1.6rem;margin-bottom:1.2rem; }
+  .invite-card h3 { font-family:'Playfair Display',serif;font-size:1.35rem;color:var(--rose);margin-bottom:0.7rem; }
+  .invite-card p  { color:#666;line-height:1.7;font-size:0.95rem; }
+  .badges { display:flex;gap:0.6rem;justify-content:center;flex-wrap:wrap;margin-top:1rem; }
+  .badge  { background:white;border:1.5px solid var(--blush);border-radius:50px;padding:0.35rem 0.9rem;font-size:0.82rem;color:var(--rose);font-weight:600; }
+
+  /* answer area */
+  .answer-area { position:relative;min-height:80px;display:flex;align-items:center;justify-content:center;gap:1rem;margin-top:0.5rem; }
+
+  /* NO button — starts positioned normally, then goes fixed via JS */
+  #noBtn {
+    background:white;color:#bbb;border:2px solid #eee;
+    padding:0.8rem 2rem;border-radius:50px;
+    font-family:'Quicksand',sans-serif;font-size:0.95rem;font-weight:600;
+    cursor:none;white-space:nowrap;
+    transition:left 0.28s cubic-bezier(0.34,1.56,0.64,1),top 0.28s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  .no-counter { color:#999;font-size:0.88rem;margin-bottom:0.8rem;min-height:1.4em;font-style:italic; }
+
+  /* pop emoji on click */
+  .pop-emoji { position:fixed;font-size:1.6rem;pointer-events:none;z-index:8000;animation:popUp 1.1s ease forwards; }
+  @keyframes popUp { 0%{opacity:1;transform:translateY(0) scale(1)} 60%{opacity:1;transform:translateY(-60px) scale(1.3)} 100%{opacity:0;transform:translateY(-100px) scale(0.8)} }
+
+  /* toast */
+  .toast { position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(80px);background:var(--deep);color:white;padding:0.7rem 1.5rem;border-radius:50px;font-size:0.92rem;font-weight:600;z-index:8000;transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1),opacity 0.4s;opacity:0;white-space:nowrap;pointer-events:none; }
+  .toast.show { transform:translateX(-50%) translateY(0);opacity:1; }
+
+  /* lose */
+  .lose-box { background:white;border-radius:28px;padding:2.8rem;max-width:440px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.07);border:2px solid var(--blush); }
+  .lose-box h2 { font-family:'Playfair Display',serif;font-size:1.75rem;color:var(--deep);margin-bottom:0.5rem; }
+  .lose-box p  { color:#888;margin-bottom:1.4rem;line-height:1.6; }
+
+  /* yes final */
+  .yes-box { background:white;border-radius:32px;padding:3.5rem;max-width:520px;width:100%;text-align:center;box-shadow:0 30px 80px rgba(168,216,194,0.3);border:2px solid var(--mint); }
+  .yes-box h2 { font-family:'Playfair Display',serif;font-size:2rem;color:var(--rose);margin-bottom:0.6rem; }
+  .yes-inner  { background:linear-gradient(135deg,#f0fff8,#f5f0ff);border:2px dashed var(--mint);border-radius:20px;padding:1.6rem;margin:1.3rem 0; }
+  .yes-inner h3 { font-family:'Playfair Display',serif;color:#2a8a60;font-size:1.3rem;margin-bottom:0.6rem; }
+
+  /* knew-it message */
+  .knew-it-msg {
+    margin-top: 1.2rem;
+    background: linear-gradient(135deg, #fff8f0, #fff0f8);
+    border: 2px solid var(--blush);
+    border-radius: 20px;
+    padding: 1.3rem 1.6rem;
+    opacity: 0;
+    transform: translateY(16px);
+    animation: slideUp 0.7s ease 0.5s forwards;
+  }
+  @keyframes slideUp { to { opacity:1; transform:translateY(0); } }
+  .knew-it-emoji { font-size:2rem; display:block; margin-bottom:0.5rem; animation:pulse 1.5s ease infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.18)} }
+  .knew-it-text { font-family:'Playfair Display',serif; font-size:1.05rem; color:var(--rose); line-height:1.7; }
+
+  /* confetti */
+  .confetti-piece { position:fixed;width:8px;height:14px;opacity:0;animation:confettiFall 3s ease-out forwards;pointer-events:none;z-index:1000;border-radius:2px; }
+  @keyframes confettiFall { 0%{opacity:1;transform:translateY(-40px) rotate(0deg)} 100%{opacity:0;transform:translateY(100vh) rotate(720deg)} }
+
+  .hint { font-size:0.8rem;color:#ccc;margin-top:0.6rem; }
+
+  @media(max-width:460px) {
+    .box,.reveal-box,.trivia-box { padding:2rem 1.4rem; }
+    h1 { font-size:1.65rem; }
+    .memory-grid { gap:0.45rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="bg-hearts" id="bgHearts"></div>
+<div class="toast" id="toast"></div>
+
+<!-- ══════ SCREEN 1 — INTRO ══════ -->
+<div class="screen active" id="s-intro">
+  <div class="box">
+    <div style="font-size:2.8rem;margin-bottom:0.8rem">🎀</div>
+    <h1>Hey you 👀<br>There's a <em>secret</em> for you...</h1>
+    <p class="subtitle">
+      But you can't just <em>have</em> it like that 😏<br>
+      Beat two fun little challenges and the reward is yours.<br>
+      Think you've got what it takes? 🌸✨
+    </p>
+    <div class="steps">
+      <div class="step-dot active"></div>
+      <div class="step-dot"></div>
+      <div class="step-dot"></div>
+    </div>
+    <button class="btn" onclick="startMemory()">Let's go! 🚀</button>
+    <p class="hint">( psst — the reward is 100% worth it 🤫 )</p>
+  </div>
+</div>
+
+<!-- ══════ SCREEN 2 — MEMORY ══════ -->
+<div class="screen" id="s-memory">
+  <div class="game-wrap">
+    <div class="steps" style="margin-bottom:0.8rem">
+      <div class="step-dot done"></div>
+      <div class="step-dot active"></div>
+      <div class="step-dot"></div>
+    </div>
+    <h2>🧠 Challenge 1 — Memory Match</h2>
+    <p>Find all 8 pairs to unlock the next challenge! 🃏</p>
+    <div class="score-bar">
+      <div class="score-item"><div class="val" id="pairsLeft">8</div><div class="lbl">Pairs Left</div></div>
+      <div class="score-item"><div class="val" id="moveCount">0</div><div class="lbl">Moves</div></div>
+    </div>
+    <div class="memory-grid" id="memGrid"></div>
+    <p class="hint" id="memHint">Click any card to flip it 🃏</p>
+  </div>
+</div>
+
+<!-- ══════ SCREEN 3 — TRIVIA ══════ -->
+<div class="screen" id="s-trivia">
+  <div class="trivia-box">
+    <div class="steps" style="margin-bottom:1rem">
+      <div class="step-dot done"></div>
+      <div class="step-dot done"></div>
+      <div class="step-dot active"></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="triviaProgress" style="width:0%"></div></div>
+    <div class="q-number" id="qNum">Question 1 of 5</div>
+    <div class="question" id="qText">Loading...</div>
+    <div class="options" id="qOptions"></div>
+    <p class="hint" id="triviaHint">Choose wisely... 🌸</p>
+  </div>
+</div>
+
+<!-- ══════ SCREEN 4 — WIN / REWARD ══════ -->
+<div class="screen" id="s-win">
+  <div class="reveal-box">
+    <span class="trophy">🏆</span>
+    <h2 class="reveal-title">You actually did it!! 🎉</h2>
+    <p class="reveal-sub">Okay okay... you've earned the secret 🤭</p>
+
+    <div class="invite-card">
+      <h3>💌 Your Reward</h3>
+      <p>
+        I'd really love for you to meet me 🥺<br>
+        No pressure — just good vibes, great food 🍕<br>
+        and maybe the best company you've had in a while 😊✨
+      </p>
+      <p style="margin-top:0.8rem;font-style:italic;color:var(--rose)">"Life is short. Let's make a fun memory." 🌷</p>
+      <div class="badges">
+        <span class="badge">📍 You pick the place</span>
+        <span class="badge">📅 This weekend?</span>
+        <span class="badge">☕ Coffee or dinner</span>
+      </div>
+    </div>
+
+    <p class="no-counter" id="noCounter"></p>
+
+    <div class="answer-area" id="answerArea">
+      <button class="btn" id="yesBtn" onclick="sayYes()">Yes, let's do it! 💕</button>
+      <button id="noBtn" onmouseenter="runAway(event)" onclick="runAway(event)">No 🙅‍♀️</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ SCREEN 5 — LOSE ══════ -->
+<div class="screen" id="s-lose">
+  <div class="lose-box">
+    <div style="font-size:3rem;margin-bottom:1rem">😅</div>
+    <h2>So close though...!</h2>
+    <p>Trivia got you 😄 — but everyone deserves another shot at something good. Try again! 💪</p>
+    <button class="btn" onclick="retryTrivia()">Try Again 🔄</button>
+  </div>
+</div>
+
+<!-- ══════ SCREEN 6 — FINAL YES ══════ -->
+<div class="screen" id="s-yes">
+  <div class="yes-box">
+    <div style="font-size:4rem;margin-bottom:0.8rem;display:block;animation:bounce 1s ease infinite alternate">🌸</div>
+    <h2>YAY!! This made my whole day! 🥳</h2>
+    <p style="margin:0.8rem 0 0;color:#888;line-height:1.7">
+      I'm already looking forward to it 🌟<br>
+      Just wanted to make asking you more fun than a boring text 😄💌
+    </p>
+    <div class="yes-inner">
+      <h3>✨ It's a date!</h3>
+      <p>Can't wait to see you 🥰 Get ready for good laughs and even better company. 💚</p>
+    </div>
+    <div class="knew-it-msg" id="knewItMsg">
+      <span class="knew-it-emoji">🫶</span>
+      <p class="knew-it-text">I knew it! 😄<br>We will decide the place and time according to your convenience soon ☺️</p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── cursor ── */
+const cursor = document.getElementById('cursor');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top  = e.clientY + 'px';
+});
+
+/* ── bg floating emojis ── */
+const bgEmojis = ['❤️','🌸','✨','💕','🌷','💖','🎀','🦋','⭐','🌙'];
+const bg = document.getElementById('bgHearts');
+for (let i = 0; i < 22; i++) {
+  const el = document.createElement('div');
+  el.className = 'heart-float';
+  el.textContent = bgEmojis[Math.floor(Math.random() * bgEmojis.length)];
+  el.style.left   = Math.random() * 100 + 'vw';
+  el.style.fontSize = (0.9 + Math.random() * 1.1) + 'rem';
+  el.style.animationDuration = (9 + Math.random() * 13) + 's';
+  el.style.animationDelay   = (Math.random() * 18) + 's';
+  bg.appendChild(el);
+}
+
+/* ── toast ── */
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* ── pop emoji on every click ── */
+const popPool = ['✨','💖','🌸','⭐','💫','🎀','🌷','💕'];
+document.addEventListener('click', e => {
+  const el = document.createElement('div');
+  el.className = 'pop-emoji';
+  el.textContent = popPool[Math.floor(Math.random() * popPool.length)];
+  el.style.left = (e.clientX - 14) + 'px';
+  el.style.top  = (e.clientY - 14) + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1200);
+});
+
+/* ── screen switch ── */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+/* ══════════════════════════════════
+   MEMORY GAME
+══════════════════════════════════ */
+const memEmojis = ['🌸','🦋','🍓','🌈','🎀','💎','🌙','⭐'];
+let flipped=[], matched=0, moves=0, canFlip=true;
+
+function startMemory() {
+  showScreen('s-memory');
+  buildMemGrid();
+}
+
+function buildMemGrid() {
+  const grid = document.getElementById('memGrid');
+  grid.innerHTML = '';
+  flipped=[]; matched=0; moves=0;
+  document.getElementById('pairsLeft').textContent = 8;
+  document.getElementById('moveCount').textContent = 0;
+  document.getElementById('memHint').textContent = 'Click any card to flip it 🃏';
+  [...memEmojis,...memEmojis].sort(() => Math.random()-0.5).forEach(emoji => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.emoji = emoji;
+    card.innerHTML = `<div class="card-face card-back">🌸</div><div class="card-face card-front">${emoji}</div>`;
+    card.addEventListener('click', () => flipCard(card));
+    grid.appendChild(card);
+  });
+}
+
+function flipCard(card) {
+  if (!canFlip || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+  card.classList.add('flipped');
+  flipped.push(card);
+  if (flipped.length === 2) { canFlip=false; moves++; document.getElementById('moveCount').textContent=moves; setTimeout(checkMatch,700); }
+}
+
+const matchMsgs = ['Nice one! 🌟','Ooh you\'re good! 💫','Getting warmer! 🔥','Look at you go! 😍','Halfway there! 🎉','Almost! 🌸','So close! ✨','🎊 ALL DONE!!'];
+const toastMsgs = ['Great match! 🌸','Ooh yes! ✨','You\'re on fire! 🔥','Smooth! 😎','Love it! 💕','Nice!! 🌟','Almost! 💫','YESSS!! 🎉'];
+function checkMatch() {
+  const [a,b] = flipped;
+  if (a.dataset.emoji === b.dataset.emoji) {
+    a.classList.add('matched'); b.classList.add('matched');
+    a.querySelector('.card-front').classList.add('matched-face');
+    b.querySelector('.card-front').classList.add('matched-face');
+    matched++;
+    document.getElementById('pairsLeft').textContent = 8-matched;
+    document.getElementById('memHint').textContent = matchMsgs[matched-1];
+    showToast(toastMsgs[matched-1]);
+    if (matched === 8) setTimeout(() => { showScreen('s-trivia'); startTrivia(); }, 900);
+  } else {
+    a.classList.remove('flipped'); b.classList.remove('flipped');
+    const tries = ['Hmm, not quite! 😄','So close! 💪','Try again! 🌷','You got this! 🤞'];
+    document.getElementById('memHint').textContent = tries[Math.floor(Math.random()*tries.length)];
+  }
+  flipped=[]; canFlip=true;
+}
+
+/* ══════════════════════════════════
+   TRIVIA GAME
+══════════════════════════════════ */
+const triviaQs = [
+  { q:"What's the sweetest thing in the world? 🍬", opts:["Chocolate cake","A genuine smile","Cotton candy","Honey"], ans:1 },
+  { q:"The best kind of adventure is... 🌍", opts:["Solo road trip","Spontaneous plans with someone fun","A planned vacation","Netflix at home"], ans:1 },
+  { q:"If stars could talk, they'd probably say... ✨", opts:["It's cold up here","Look down more often","You're worth looking up for","Blink if you like someone"], ans:2 },
+  { q:"Which emoji best describes a great meet-up? 😄", opts:["😴","😐","🥳","😬"], ans:2 },
+  { q:"The bravest thing someone can do is... 💪", opts:["Skydive alone","Eat spicy food","Say how they really feel","Run a marathon"], ans:2 }
+];
+let qIdx=0, correctCount=0;
+
+function startTrivia() { qIdx=0; correctCount=0; showQ(); }
+function showQ() {
+  const q = triviaQs[qIdx];
+  document.getElementById('qNum').textContent = `Question ${qIdx+1} of ${triviaQs.length}`;
+  document.getElementById('qText').textContent = q.q;
+  document.getElementById('triviaProgress').style.width = (qIdx/triviaQs.length*100)+'%';
+  document.getElementById('triviaHint').textContent = 'Choose wisely... 🌸';
+  const opts = document.getElementById('qOptions');
+  opts.innerHTML = '';
+  q.opts.forEach((opt,i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt;
+    btn.addEventListener('click', () => selectAnswer(i,btn));
+    opts.appendChild(btn);
+  });
+}
+
+const correctMsgs = ['Perfect!! 🌟','Yes!! 💫','Exactly!! 🌸','Love it!! 💕','Flawless!! ✨'];
+function selectAnswer(chosen, btn) {
+  const q = triviaQs[qIdx];
+  document.querySelectorAll('.option-btn').forEach(b => b.style.pointerEvents='none');
+  if (chosen === q.ans) {
+    btn.classList.add('correct'); correctCount++;
+    document.getElementById('triviaHint').textContent = correctMsgs[qIdx];
+    showToast(correctMsgs[qIdx]);
+  } else {
+    btn.classList.add('wrong');
+    document.querySelectorAll('.option-btn')[q.ans].classList.add('correct');
+    document.getElementById('triviaHint').textContent = 'Oopsie! 😄 This one tricked you!';
+    showToast('Oops! 😅 The heart knows best~');
+  }
+  setTimeout(() => {
+    qIdx++;
+    if (qIdx < triviaQs.length) { showQ(); }
+    else {
+      document.getElementById('triviaProgress').style.width='100%';
+      setTimeout(() => {
+        if (correctCount >= 3) { showScreen('s-win'); launchConfetti(); }
+        else { showScreen('s-lose'); }
+      }, 700);
+    }
+  }, 1300);
+}
+function retryTrivia() { showScreen('s-trivia'); startTrivia(); }
+
+/* ══════════════════════════════════
+   RUNAWAY NO BUTTON 😂
+══════════════════════════════════ */
+let noCount = 0;
+let noBtnIsFixed = false;
+
+const noPhrases = [
+  "Nope, can't let you! 😏",
+  "Nice try bestie 😂",
+  "The button said NO to you 😄",
+  "It's running away!! 🏃‍♀️💨",
+  "Catch me if you can! 😜",
+  "LOL it teleported again 😂",
+  "Nuh-uh!! Not today!! 🙅",
+  "Still running... 🏃‍♀️🏃‍♀️",
+  "Seriously? Again?? 😂",
+  "You'll NEVER catch it! ✨",
+  "It learned parkour 😂🤸",
+  "The button has trust issues 💀",
+];
+const noEmojis = ['😏','😂','🏃‍♀️','😜','🤭','😆','🙈','💨','😝','🎭','🤣','💀'];
+
+function runAway(e) {
+  if (e) e.preventDefault();
+  const noBtn = document.getElementById('noBtn');
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const bw = noBtn.offsetWidth  || 120;
+  const bh = noBtn.offsetHeight || 44;
+  const margin = 16;
+
+  // Make it fixed on first escape so it can roam the whole screen
+  if (!noBtnIsFixed) {
+    const r = noBtn.getBoundingClientRect();
+    noBtn.style.position = 'fixed';
+    noBtn.style.left = r.left + 'px';
+    noBtn.style.top  = r.top  + 'px';
+    noBtn.style.zIndex = '7000';
+    noBtnIsFixed = true;
+    // force reflow so transition kicks in from this position
+    noBtn.getBoundingClientRect();
+  }
+
+  // Find a random spot far from cursor and far from centre
+  let nx, ny, attempts = 0;
+  const cx = e ? e.clientX : vw/2;
+  const cy = e ? e.clientY : vh/2;
+  do {
+    nx = margin + Math.random() * (vw - bw - margin*2);
+    ny = margin + Math.random() * (vh - bh - margin*2);
+    const distCursor = Math.hypot(nx - cx, ny - cy);
+    attempts++;
+    if (distCursor > 160 || attempts > 40) break;
+  } while (true);
+
+  noBtn.style.left = nx + 'px';
+  noBtn.style.top  = ny + 'px';
+
+  noCount++;
+  const phrase = noPhrases[(noCount-1) % noPhrases.length];
+  showToast(phrase + ' ' + noEmojis[(noCount-1) % noEmojis.length]);
+
+  // Update snarky counter text
+  const counter = document.getElementById('noCounter');
+  if (noCount === 1)      counter.textContent = 'Hmm... there\'s only ONE right answer here 😏';
+  else if (noCount === 2) counter.textContent = 'The "No" button disagrees with you 😂';
+  else if (noCount === 3) counter.textContent = `Escaped ${noCount} times now... 🏃‍♀️ it's scared of rejection!`;
+  else if (noCount < 6)   counter.textContent = `${noCount} escape attempts 😂 Just say YES already!`;
+  else if (noCount < 10)  counter.textContent = `${noCount} tries 😭 babe... the button is TIRED 💀`;
+  else                    counter.textContent = `${noCount} attempts!! 💀 okay okay the button quit. Just press YES 💕`;
+
+  // YES button grows with each No attempt (max 1.4x)
+  const yesBtn = document.getElementById('yesBtn');
+  const scale = Math.min(1 + noCount * 0.05, 1.45);
+  yesBtn.style.transform = `scale(${scale})`;
+  yesBtn.style.transition = 'transform 0.3s';
+
+  // after many attempts change the No button label
+  if (noCount >= 6) noBtn.textContent = 'Still no! 😂';
+  if (noCount >= 10) noBtn.textContent = 'I give up 💀';
+}
+
+/* ══════════════════════════════════
+   SAY YES 💕
+══════════════════════════════════ */
+function sayYes() {
+  // hide roaming no button
+  const noBtn = document.getElementById('noBtn');
+  if (noBtn) noBtn.style.display = 'none';
+  showScreen('s-yes');
+  launchConfetti();
+  launchConfetti();
+  showToast('🎉 Best. Decision. Ever!! 💕');
+}
+
+/* ══════════════════════════════════
+   CONFETTI 🎊
+══════════════════════════════════ */
+const confettiColors = ['#e8547a','#f0c060','#c9a7d8','#a8d8c2','#f9c5d0','#80c9e8','#ffd700'];
+function launchConfetti() {
+  for (let i = 0; i < 70; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      el.style.left = Math.random()*100+'vw';
+      el.style.background = confettiColors[Math.floor(Math.random()*confettiColors.length)];
+      el.style.animationDuration = (2+Math.random()*2)+'s';
+      el.style.animationDelay   = (Math.random()*0.6)+'s';
+      el.style.transform        = `rotate(${Math.random()*360}deg)`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 4000);
+    }, i*35);
+  }
+}
+</script>
+</body>
+</html>
